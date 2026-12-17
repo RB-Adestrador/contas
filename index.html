@@ -7,6 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Contas de Casa</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{--bg:#FFFBF2;--card:#FFFFFF;--tx:#3B2A1E;--mut:#8A7462;--pri:#5A3A22;--acc:#F2B705;--ok:#1E8A4C;--bad:#C62828;--warn:#D97706;--line:#EFE4D2;--soft:#FFF3D1}
 @media (prefers-color-scheme:dark){:root{--bg:#1C1510;--card:#2A1F17;--tx:#F5EBDD;--mut:#BCA58E;--pri:#F2B705;--acc:#F2B705;--ok:#4CC27E;--bad:#FF6B6B;--warn:#FBBF24;--line:#3E2F23;--soft:#3A2B1C}}
@@ -294,7 +297,7 @@ function vAjustes(){
   return '<div class="card"><h2>💾 Backup</h2><div class="hint" style="margin-bottom:10px">Os dados ficam salvos só neste aparelho/navegador. Faça backup de vez em quando — principalmente antes de limpar dados do navegador ou trocar de celular.</div>'+
     '<div class="btns"><button type="button" class="btn pri" data-act="exp">Exportar backup</button><button type="button" class="btn" data-act="imp">Importar backup</button></div>'+
     '<div class="btns"><button type="button" class="btn" data-act="copy">Copiar backup (texto)</button><button type="button" class="btn" data-act="paste">Colar backup (texto)</button></div></div>'+
-    '<div class="card"><h2>📱 Instalar no Android</h2><div class="hint" style="font-size:13px;line-height:1.5">No Chrome, abra o menu ⋮ e toque em <b>Adicionar à tela inicial</b>. O app abre como um aplicativo e funciona sem internet.</div></div>'+
+    '<div class="card"><h2>📱 Instalar no Android</h2><div class="hint" style="font-size:13px;line-height:1.5">No Chrome, abra o menu ⋮ e toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial → Instalar</b>). Ele abre em tela cheia e funciona sem internet.</div></div>'+
     '<div class="card"><h2>🧪 Dados</h2><div class="btns"><button type="button" class="btn" data-act="exemplo">Carregar exemplo</button><button type="button" class="btn del" data-act="limpar">Apagar tudo</button></div></div>';
 }
 
@@ -409,6 +412,7 @@ document.addEventListener('click',function(e){
   else if(a==='paste'){var p=prompt('Cole aqui o texto do backup:');if(p)importar(p);}
 });
 render();
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 })();
 </script>
 </body>
