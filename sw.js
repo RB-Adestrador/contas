@@ -1,23 +1,62 @@
-/* Contas de Casa - service worker
-   Online: busca sempre a versão nova do GitHub (atualizações aparecem na hora).
-   Offline: usa a última versão salva no celular.
-   Os dados do app (localStorage) não são afetados por este arquivo. */
-const CACHE = 'contas-casa-v1';
-const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+// Service worker do app Contas da Casa: cache offline + notificações push
+const CACHE = 'contas-casa-v3';
+const ARQUIVOS = ['./', './index.html', './config.js', './manifest.json',
+  './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c =>
+    Promise.all(ARQUIVOS.map(a => c.add(a).catch(() => null)))).then(() => self.skipWaiting()));
 });
+
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
+
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(req).then(res => {
-      if (res && res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
-      return res;
-    }).catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
-  );
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  // Nunca intercepta APIs do Firebase/Google (login, banco, mensagens)
+  if (/googleapis\.com|firebaseio\.com|firebaseinstallations|identitytoolkit|securetoken/.test(url.host)) return;
+  const bibliotecaFirebase = url.host === 'www.gstatic.com' && url.pathname.includes('/firebasejs/');
+  if (url.origin !== location.origin && !bibliotecaFirebase) return;
+
+  if (bibliotecaFirebase) { // cache primeiro (arquivos versionados)
+    e.respondWith(caches.match(req).then(r => r || fetch(req).then(resp => {
+      const cp = resp.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return resp;
+    })));
+    return;
+  }
+  // Arquivos do app: rede primeiro (pega atualizações), cache se estiver offline
+  e.respondWith(fetch(req).then(resp => {
+    if (resp.ok) { const cp = resp.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
+    return resp;
+  }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
+});
+
+// Push vindo do Firebase Cloud Messaging (mensagens só de dados)
+self.addEventListener('push', e => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (_) { p = { data: { body: e.data && e.data.text() } }; }
+  const d = p.data || {};
+  const n = p.notification || {};
+  const titulo = d.title || n.title || 'Contas da Casa';
+  const opcoes = {
+    body: d.body || n.body || 'Você tem vencimentos próximos.',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: d.tag || 'lembrete-contas',
+    data: { url: d.url || './' }
+  };
+  e.waitUntil(self.registration.showNotification(titulo, opcoes));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const alvo = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    for (const w of ws) { if (w.url.startsWith(self.registration.scope)) { w.focus(); return; } }
+    return clients.openWindow(alvo);
+  }));
 });
