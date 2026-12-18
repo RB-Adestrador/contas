@@ -499,7 +499,7 @@ function vAjustes(){
     rowBtn('copy','📋','Copiar backup em texto','para guardar no WhatsApp ou e-mail')+rowBtn('paste','📝','Colar backup em texto','restaura a partir do texto')+
     rowBtn('exemplo','🧪','Carregar dados de exemplo','para conhecer o app')+rowBtn('limpar','🗑️','Apagar tudo',casaRef?'vale para todos da casa':'apaga os dados deste aparelho','neg')+'</section>'+
     '<section class="card"><h3>📱 Instalar como app</h3><p class="hint" style="font-size:13px;margin:0"><b>Android:</b> Chrome → menu ⋮ → <b>Instalar app</b>.<br><b>iPhone:</b> Safari → Compartilhar → <b>Adicionar à Tela de Início</b>.</p></section>'+
-    '<p class="hint" style="text-align:center;margin-bottom:12px">Contas de Casa · v7</p>';
+    '<p class="hint" style="text-align:center;margin-bottom:12px">Contas de Casa · v7.1</p>';
   return h;
 }
 /* ---------- Formulários ---------- */
@@ -865,7 +865,7 @@ function criarCasa(){
 if(fbOK){
   firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();
   auth.onAuthStateChanged(function(u){user=u;if(u&&u.emailVerified)procurarCasa();else desconectar();if(TAB==='ajustes')render();badge();});
-  try{if(firebase.messaging&&firebase.messaging.isSupported)firebase.messaging.isSupported().then(function(ok){if(ok)firebase.messaging().onMessage(function(p){var d=p.data||p.notification||{};toast('🔔 '+(d.title||'')+' — '+(d.body||''));});}).catch(function(){});}catch(e){}
+  try{if(firebase.messaging&&firebase.messaging.isSupported)Promise.resolve(firebase.messaging.isSupported()).then(function(ok){if(ok)firebase.messaging().onMessage(function(p){var d=p.data||p.notification||{};toast('🔔 '+(d.title||'')+' — '+(d.body||''));});}).catch(function(){});}catch(e){}
 }
 function vNuvem(){
   var h='<section class="card"><h3>☁️ Conta e casa</h3>';
@@ -941,7 +941,7 @@ function ativarLembretes(){
   }).then(function(reg){
     etapa='Registro no Firebase (FCM)';diag(etapa,null,'Registrando o aparelho…');
     if(!window.FB_VAPID||/COLE_AQUI/.test(window.FB_VAPID)){var e=new Error('Falta a chave VAPID (FB_VAPID) no config.js.');e.amigavel=true;throw e;}
-    return firebase.messaging.isSupported().then(function(ok){
+    return Promise.resolve(firebase.messaging.isSupported()).then(function(ok){
       if(!ok){var e=new Error('O Firebase diz que este navegador não suporta notificações. '+(ehIOS?'No iPhone, abra pelo ícone da Tela de Início.':'Use o Chrome.'));e.amigavel=true;throw e;}
       var msg=firebase.messaging(),pedir=function(){return msg.getToken({vapidKey:window.FB_VAPID,serviceWorkerRegistration:reg});};
       return comTempo(pedir(),20000,'tempo esgotado ao registrar no Firebase').catch(function(err){
