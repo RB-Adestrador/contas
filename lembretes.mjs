@@ -1,5 +1,5 @@
 // Envia lembretes de vencimento (hoje e amanhã) para os aparelhos cadastrados em cada casa.
-// Compatível com o app v5 (formato 5). Executado pelo GitHub Actions; requer o secret FIREBASE_SERVICE_ACCOUNT.
+// Compatível com o app v6 (contas, empréstimos e faturas de cartão). Requer o secret FIREBASE_SERVICE_ACCOUNT.
 import admin from 'firebase-admin';
 
 const pad = n => String(n).padStart(2, '0');
@@ -14,6 +14,14 @@ function visivel(x, ym) {
   if (x.inicio && ym < x.inicio) return false;
   if (x.fim && ym > x.fim) return false;
   return true;
+}
+function cartNoMes(it, ym) {
+  const v = +it.valor || 0;
+  if (it.tipo === 'mensal') return (ym < it.ref || (it.fim && ym > it.fim)) ? 0 : v;
+  if (it.tipo === 'avulsa') return ym === it.ref ? v : 0;
+  if (ym < it.ref) return 0;
+  const p = (+it.n || 1) + ymDiff(it.ref, ym);
+  return (p < 1 || p > (+it.N || 1)) ? 0 : v;
 }
 // Lista o que vence no dia "dia" (Date UTC) — mesma regra do app
 export function vencimentos(casa, dia, realYM) {
@@ -31,6 +39,12 @@ export function vencimentos(casa, dia, realYM) {
     const show = k < 0 ? x.restantes > 0 : (pr ? (k >= 1 && k <= x.restantes) : (k < x.restantes));
     if (!show || Math.min(+x.dia || 1, n) !== d0) return;
     out.push(`${x.nome} – parcela (${brl(Math.min(x.parcela, x.saldo > 0 ? x.saldo : x.parcela))})`);
+  });
+  const itens = arr(casa.cartItens);
+  arr(casa.cartoes).forEach(c => {
+    if (pago('cart_' + c.id) || Math.min(+c.vence || 10, n) !== d0) return;
+    const tot = Math.round(itens.filter(i => i.cartao === c.id).reduce((s, i) => s + cartNoMes(i, ym), 0) * 100) / 100;
+    if (tot > 0) out.push(`Fatura ${c.nome} (${brl(tot)})`);
   });
   return out;
 }
