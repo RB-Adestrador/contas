@@ -93,7 +93,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:6px 3px
 .rv{border-top:1px solid var(--line);padding:10px 0}.rv:first-of-type{border-top:0}
 .rvh{display:flex;align-items:center;gap:8px}.rvh input[type=checkbox]{width:22px;height:22px;flex:none}.rvh b{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rvs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.rvs select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;font-size:13px}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}@keyframes sp{to{transform:rotate(360deg)}}
+.dg{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line)}.dg:first-child{border-top:0}.dg b{display:block}.dg span.m{color:var(--mut);display:block;line-height:1.4}
 button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sr{position:absolute;left:-9999px}
 </style>
@@ -196,7 +196,6 @@ function visivel(x,ym){
 }
 
 /* ---------- Cartões ---------- */
-/* item: {id,cartao,nome,cat,valor,tipo:'parc'|'mensal'|'avulsa',n,N,ref(YYYY-MM da fatura em que está na parcela n / início / mês da compra),fim} */
 function cartNoMes(it,ym){
   var v=+it.valor||0;
   if(it.tipo==='mensal'){if(ym<it.ref||(it.fim&&ym>it.fim))return null;return{v:v,t:'Mensal',c:'m'};}
@@ -211,7 +210,6 @@ function fatura(cid,ym){
   L.sort(function(p,q){return (p.it.tipo===q.it.tipo?0:p.it.tipo==='parc'?-1:q.it.tipo==='parc'?1:p.it.tipo==='mensal'?-1:1)||String(p.it.nome).localeCompare(String(q.it.nome));});
   return{a:r2(a),b:r2(b),c:r2(c),t:r2(a+b+c),L:L};
 }
-/* parcelas ainda a pagar (a partir do mês atual; a fatura do mês atual sai da conta quando marcada como paga) */
 function cartRestante(cid){
   var tot=0;
   S.cartItens.forEach(function(it){if(it.tipo!=='parc'||(cid&&it.cartao!==cid))return;
@@ -307,7 +305,7 @@ function vInicio(){
   var tR=sum(rec),tRr=sum(rec,function(i){return i.pago;}),tD=sum(desp),tDp=sum(desp,function(i){return i.pago;});
   var ini=iniMes(ym).v,sobra=r2(ini+tR-tD),comp=tR>0?Math.round(tD/tR*100):0;
   var abertas=desp.filter(function(i){return !i.pago;}).length;
-  var h='<section class="hero"><small>Sobra prevista em '+MESES[M].toLowerCase()+'</small><strong class="'+(sobra<0?'':'')+'">'+fm(sobra)+'</strong>'+
+  var h='<section class="hero"><small>Sobra prevista em '+MESES[M].toLowerCase()+'</small><strong>'+fm(sobra)+'</strong>'+
     '<div class="meter" role="img" aria-label="'+comp+'% da renda comprometida"><i style="width:'+Math.min(comp,100)+'%"></i></div>'+
     '<p>'+comp+'% da renda comprometida com contas, parcelas e cartões'+(ini?' · saldo inicial '+fm(ini):'')+'</p>'+
     '<div class="trio"><div><small>Entra</small><b>'+fm(tR)+'</b><em>recebido '+fm(tRr)+'</em></div><div><small>Sai</small><b>'+fm(tD)+'</b><em>pago '+fm(tDp)+'</em></div><div><small>Falta pagar</small><b>'+fm(tD-tDp)+'</b><em>'+abertas+' conta'+(abertas===1?'':'s')+'</em></div></div></section>';
@@ -393,7 +391,7 @@ function vEmp(){
   var ini=S.dividas.reduce(function(s,d){return s+(d.saldoInicial||d.saldo||0);},0),pg=ini>0?Math.max(0,Math.min(100,Math.round((1-tot/ini)*100))):0;
   var h='<section class="card" style="display:flex;align-items:center;gap:14px"><div class="ring" style="background:conic-gradient(var(--ok) '+(pg*3.6)+'deg,var(--line) 0)" role="img" aria-label="'+pg+'% quitado"><span>'+pg+'%</span></div>'+
     '<div style="min-width:0"><small class="mut" style="font-size:12px;font-weight:600">Saldo devedor (empréstimos)</small><b class="neg" style="display:block;font-size:22px">'+fm(tot)+'</b><small class="mut">'+fm(parc)+'/mês em parcelas'+(S.cartoes.length?' · cartões: '+fm(cartRestante()):'')+'</small></div></section>';
-  if(!S.dividas.length)return h+'<div class="card empty">Nenhum empréstimo ou financiamento. Toque em <b>+</b> → Dívida.</div>';
+  if(!S.dividas.length)return h+'<div class="card empty">Nenhum empréstimo ou financiamento. Toque em <b>+</b> → Empréstimo.</div>';
   var ym=curYM();
   S.dividas.slice().sort(function(a,b){return (b.saldo||0)-(a.saldo||0);}).forEach(function(d){
     var p=getP(ym,d.id),si=d.saldoInicial||d.saldo||0,perc=si>0?Math.max(0,Math.min(100,(1-d.saldo/si)*100)):100,pode=d.parcela>0&&(d.restantes>0||p);
@@ -409,14 +407,13 @@ function vCart(){
   if(!S.cartoes.length)return '<div class="card empty">Nenhum cartão cadastrado.<div class="btns" style="justify-content:center"><button type="button" class="bt pr" data-act="cartnovo" style="max-width:260px">+ Adicionar cartão</button></div><p class="hint">Depois, envie o PDF da fatura ou lance os itens à mão.</p></div>';
   if(!CARD||!S.cartoes.some(function(c){return c.id===CARD;}))CARD=S.cartoes[0].id;
   var c=S.cartoes.find(function(x){return x.id===CARD;}),ym=curYM(),f=fatura(c.id,ym),k=ymDiff(REALYM,ym),pid='cart_'+c.id,pago=!!getP(ym,pid);
-  var h='';
-  if(S.cartoes.length>1||true)h+='<div class="chips">'+S.cartoes.map(function(x){return '<button type="button" data-act="card" data-id="'+x.id+'" aria-pressed="'+(x.id===CARD)+'" class="'+(x.id===CARD?'on':'')+'">💳 '+esc(x.nome)+'</button>';}).join('')+'<button type="button" data-act="cartnovo">+ Cartão</button></div>';
+  var h='<div class="chips">'+S.cartoes.map(function(x){return '<button type="button" data-act="card" data-id="'+x.id+'" aria-pressed="'+(x.id===CARD)+'" class="'+(x.id===CARD?'on':'')+'">💳 '+esc(x.nome)+'</button>';}).join('')+'<button type="button" data-act="cartnovo">+ Cartão</button></div>';
   h+='<section class="hero"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>💳 '+esc(c.nome)+'</b><button type="button" class="hbtn" data-act="cartedit" aria-label="Editar cartão '+esc(c.nome)+'">✎ fecha '+pad(c.fecha)+' · vence '+pad(c.vence)+'</button></div>'+
     '<small style="display:block;margin-top:10px">Fatura de '+ymLabel(ym)+' · '+(k===0?'atual':k>0?'prévia':'anterior')+'</small><strong>'+fm(f.t)+'</strong>'+
     '<div class="trio"><div><small>Parcelas</small><b>'+fm(f.a)+'</b></div><div><small>Assinaturas</small><b>'+fm(f.b)+'</b></div><div><small>À vista</small><b>'+fm(f.c)+'</b></div></div>'+
     (f.t>0?'<div class="btns"><button type="button" class="hbtn" style="flex:1" data-act="tg" data-t="cart" data-id="'+pid+'" data-ym="'+ym+'" aria-pressed="'+pago+'">'+(pago?'✓ Fatura paga':'Marcar fatura como paga')+'</button></div>':'')+
     (k>0?'<p style="margin:10px 0 0">Previsão com parcelas e assinaturas. Compras à vista futuras ainda não entram.</p>':'')+'</section>';
-  var st=k-2,vals=[],mx=1,i;for(i=0;i<6;i++){var t=fatura(c.id,ymAdd(ym,i-2)).t;vals.push(t);if(t>mx)mx=t;}
+  var vals=[],mx=1,i;for(i=0;i<6;i++){var t=fatura(c.id,ymAdd(ym,i-2)).t;vals.push(t);if(t>mx)mx=t;}
   h+='<section class="card"><h3>Faturas <span>toque para ver</span></h3><div class="bars">'+vals.map(function(t,j){var m=ymAdd(ym,j-2);return '<button type="button" data-act="mes" data-ym="'+m+'" class="'+(j===2?'on':'')+'" aria-pressed="'+(j===2)+'" aria-label="Fatura de '+ymLabel(m)+': '+fm(t)+'"><em>'+(t>=1000?(t/1000).toFixed(1).replace('.',',')+'k':Math.round(t))+'</em><span style="height:'+Math.round(t/mx*80)+'%"></span><small>'+MC[+m.split('-')[1]-1]+'</small></button>';}).join('')+'</div>';
   var rest=cartRestante(c.id),ult=cartUltima(c.id);
   h+='<p class="hint" style="margin:10px 0 0">'+(rest>0?'Ainda faltam '+fm(rest)+' em parcelas neste cartão'+(ult?' · a última fatura com parcela é '+ymLabel(ult):'')+'.':'Nenhuma parcela em aberto neste cartão.')+'</p></section>';
@@ -482,16 +479,27 @@ function histPat(){
 
 /* ---------- Ajustes ---------- */
 function rowBtn(act,ic,t,s,cls){return '<button type="button" class="row" data-act="'+act+'"><span class="ic" aria-hidden="true">'+ic+'</span><span class="tx"><b class="'+(cls||'')+'">'+t+'</b><small>'+s+'</small></span><span class="mut" aria-hidden="true">›</span></button>';}
+function vLembretes(){
+  var tok=localStorage.getItem('contasCasa.token'),perm=('Notification' in window)?Notification.permission:'indisponível';
+  var h='<section class="card"><h3>🔔 Lembretes</h3>';
+  if(!casaRef){
+    h+='<p class="hint" style="margin:0;font-size:13px">Para receber lembretes, entre na sua conta e crie ou entre na casa (card acima).</p></section>';return h;}
+  if(ehIOS&&!standalone)h+='<div class="aviso" style="font-weight:600">No iPhone, os lembretes só funcionam com o app aberto pelo ícone da Tela de Início (Safari → Compartilhar → Adicionar à Tela de Início).</div>';
+  h+='<button type="button" class="row" data-act="'+(tok?'notoff':'noton')+'" aria-pressed="'+(!!tok)+'"><span class="ic" aria-hidden="true">🔔</span><span class="tx"><b>Lembretes neste aparelho</b><small>1 dia antes e no dia do vencimento, por volta das 8h (inclui faturas)</small></span><span class="sw '+(tok?'':'off')+'" aria-hidden="true"></span></button>';
+  h+='<p class="hint" style="margin:4px 0 0">Permissão do navegador: <b>'+({granted:'permitida',denied:'bloqueada',default:'ainda não pedida'}[perm]||perm)+'</b>'+(perm==='denied'?' — libere nas configurações (veja abaixo) e tente de novo.':'')+'</p>';
+  if(tok)h+='<div class="btns"><button type="button" class="bt" data-act="nottest">🧪 Testar notificação neste aparelho</button><button type="button" class="bt" data-act="noton">🔄 Registrar de novo</button></div>';
+  if(DIAG.length)h+='<div class="gh">Verificação</div><div id="diag" aria-live="polite">'+diagHTML()+'</div>';
+  else h+='<div id="diag" aria-live="polite"></div>';
+  return h+'</section>';
+}
 function vAjustes(){
-  var tok=localStorage.getItem('contasCasa.token');
-  var h=vNuvem();
-  if(casaRef)h+='<section class="card"><h3>🔔 Lembretes</h3><button type="button" class="row" data-act="'+(tok?'notoff':'noton')+'" aria-pressed="'+(!!tok)+'"><span class="ic" aria-hidden="true">🔔</span><span class="tx"><b>Lembretes neste aparelho</b><small>1 dia antes e no dia do vencimento, por volta das 8h (inclui faturas)</small></span><span class="sw '+(tok?'':'off')+'" aria-hidden="true"></span></button></section>';
+  var h=vNuvem()+vLembretes();
   h+='<section class="card"><h3>💾 Dados</h3>'+
     rowBtn('exp','💾','Exportar backup','arquivo .json')+rowBtn('imp','📥','Importar backup','substitui os dados atuais')+
     rowBtn('copy','📋','Copiar backup em texto','para guardar no WhatsApp ou e-mail')+rowBtn('paste','📝','Colar backup em texto','restaura a partir do texto')+
     rowBtn('exemplo','🧪','Carregar dados de exemplo','para conhecer o app')+rowBtn('limpar','🗑️','Apagar tudo',casaRef?'vale para todos da casa':'apaga os dados deste aparelho','neg')+'</section>'+
     '<section class="card"><h3>📱 Instalar como app</h3><p class="hint" style="font-size:13px;margin:0"><b>Android:</b> Chrome → menu ⋮ → <b>Instalar app</b>.<br><b>iPhone:</b> Safari → Compartilhar → <b>Adicionar à Tela de Início</b>.</p></section>'+
-    '<p class="hint" style="text-align:center;margin-bottom:12px">Contas de Casa · v6</p>';
+    '<p class="hint" style="text-align:center;margin-bottom:12px">Contas de Casa · v7</p>';
   return h;
 }
 /* ---------- Formulários ---------- */
@@ -857,7 +865,7 @@ function criarCasa(){
 if(fbOK){
   firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();
   auth.onAuthStateChanged(function(u){user=u;if(u&&u.emailVerified)procurarCasa();else desconectar();if(TAB==='ajustes')render();badge();});
-  try{firebase.messaging().onMessage(function(p){var d=p.data||p.notification||{};toast('🔔 '+(d.title||'')+' — '+(d.body||''));});}catch(e){}
+  try{if(firebase.messaging&&firebase.messaging.isSupported)firebase.messaging.isSupported().then(function(ok){if(ok)firebase.messaging().onMessage(function(p){var d=p.data||p.notification||{};toast('🔔 '+(d.title||'')+' — '+(d.body||''));});}).catch(function(){});}catch(e){}
 }
 function vNuvem(){
   var h='<section class="card"><h3>☁️ Conta e casa</h3>';
@@ -880,26 +888,94 @@ function vNuvem(){
 var ERRS={'auth/invalid-email':'E-mail inválido.','auth/missing-password':'Informe a senha.','auth/weak-password':'Senha fraca (mín. 6 caracteres).','auth/email-already-in-use':'Este e-mail já tem conta. Use “Entrar”.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'Senha incorreta.','auth/user-not-found':'Conta não encontrada.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco.','auth/network-request-failed':'Sem internet.'};
 function aErr(e){var el=$('#aErr'),m=ERRS[e&&e.code]||(e&&(e.code||e.message))||String(e);if(el)el.textContent=m;else toast(m);}
 function cred(){return[String(($('#aEmail')||{}).value||'').trim(),String(($('#aSenha')||{}).value||'')];}
+
+/* ---------- Lembretes (notificações push) ---------- */
+var ehIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+var DIAG=[],ativando=false;
+function diagHTML(){return DIAG.map(function(d){var ic=d.ok===true?'✅':d.ok===false?'❌':d.ok==='warn'?'⚠️':'⏳';
+  return '<div class="dg"><span aria-hidden="true">'+ic+'</span><div><b>'+esc(d.p)+'</b>'+(d.m?'<span class="m">'+esc(d.m)+'</span>':'')+'</div></div>';}).join('');}
+function diag(p,ok,m){var x=DIAG.find(function(d){return d.p===p;});if(x){x.ok=ok;x.m=m||'';}else DIAG.push({p:p,ok:ok,m:m||''});var e=$('#diag');if(e)e.innerHTML=diagHTML();}
+var COMO_LIBERAR=ehIOS?'iPhone: Ajustes do iPhone → Notificações → Contas → Permitir.':'Android: segure o ícone do app → Informações do app → Notificações → Permitir (ou, no Chrome, toque no cadeado ao lado do endereço → Permissões → Notificações).';
+function msgErroPush(e){
+  var c=(e&&e.code)||'',m=(e&&e.message)||String(e);
+  if(/permission-blocked|permission-default/.test(c))return 'Permissão bloqueada. '+COMO_LIBERAR;
+  if(/token-subscribe-failed/.test(c))return 'O Firebase recusou o registro. Confira: (1) a chave VAPID do config.js é a de Cloud Messaging → Certificados push da Web; (2) no Google Cloud do projeto, as APIs “Firebase Cloud Messaging API” e “FCM Registration API” estão ativadas; (3) a chave de API não tem restrição que bloqueie rb-adestrador.github.io. Detalhe: '+m;
+  if(/invalid-vapid|InvalidAccessError|applicationServerKey/i.test(c+m))return 'Chave VAPID inválida no config.js (FB_VAPID). Copie de novo em Cloud Messaging → Certificados push da Web.';
+  if(/failed-service-worker|service worker/i.test(c+m))return 'Não foi possível usar o sw.js. Confira se o sw.js está na raiz do repositório.';
+  if(/unsupported-browser/.test(c))return 'Este navegador não suporta notificações push. Use o Chrome no Android ou o app instalado no iPhone.';
+  if(/push service error|AbortError/i.test(c+m))return 'O serviço de notificações do aparelho recusou o registro. Use o Chrome (no Android, ele precisa do Google Play Services atualizado) e verifique se não está em modo economia de dados/bateria. Detalhe: '+m;
+  if(/permission-denied/.test(c))return 'O banco recusou salvar o aparelho. Confira se as regras do Firestore publicadas têm o bloco “tokens”.';
+  if(/network|unavailable/i.test(c+m))return 'Sem internet. Tente de novo conectado.';
+  return (c?c+': ':'')+m;
+}
+function comTempo(p,ms,msg){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no(new Error(msg));},ms);})]);}
+function obterSW(){
+  return navigator.serviceWorker.getRegistration().then(function(r){return r||navigator.serviceWorker.register('sw.js');})
+    .then(function(r){swReg=r;return comTempo(navigator.serviceWorker.ready,12000,'service worker não ficou ativo (sw.js)');});
+}
 function ativarLembretes(){
-  if(!('Notification' in window)||!('serviceWorker' in navigator))return toast('Este navegador não suporta notificações. No iPhone, instale na Tela de Início (iOS 16.4+).');
-  firebase.messaging.isSupported().then(function(ok){
-    if(!ok)return toast('Notificações não suportadas aqui. No iPhone, abra pelo ícone da Tela de Início.');
-    return Notification.requestPermission().then(function(perm){
-      if(perm!=='granted')return toast('Permissão negada. Libere as notificações nas configurações do navegador.');
-      return (swReg?Promise.resolve(swReg):navigator.serviceWorker.ready).then(function(reg){
-        return firebase.messaging().getToken({vapidKey:window.FB_VAPID,serviceWorkerRegistration:reg});
-      }).then(function(token){
-        if(!token)throw new Error('Token vazio');
-        return casaRef.collection('tokens').doc(token).set({token:token,email:user.email.toLowerCase(),aparelho:navigator.userAgent.slice(0,120),criado:Date.now()}).then(function(){
-          localStorage.setItem('contasCasa.token',token);toast('🔔 Lembretes ativados neste aparelho!');render();});
+  if(ativando)return;
+  if(!casaRef){toast('Entre na conta e na casa primeiro.');return;}
+  DIAG=[];
+  /* 1) suporte */
+  if(!('serviceWorker' in navigator)||!('Notification' in window)||!('PushManager' in window)){
+    diag('Suporte do aparelho',false,ehIOS&&!standalone?'No iPhone, instale o app (Safari → Compartilhar → Adicionar à Tela de Início), abra pelo ícone e tente de novo. Requer iOS 16.4 ou mais novo.':'Este navegador não suporta notificações push. No Android, use o Chrome.');
+    render();return;}
+  /* 2) permissão — pedida imediatamente, ainda dentro do toque (o navegador exige isso) */
+  var pPerm=Notification.permission==='granted'?Promise.resolve('granted'):Notification.requestPermission();
+  ativando=true;
+  diag('Suporte do aparelho',true);diag('Permissão de notificação',null,'Aguardando você responder…');render();
+  var etapa='Permissão de notificação';
+  Promise.resolve(pPerm).then(function(perm){
+    if(perm!=='granted'){var e=new Error(perm==='denied'?'Permissão bloqueada. '+COMO_LIBERAR+' Depois toque em Ativar de novo.':'Você fechou o pedido sem responder. Toque em Ativar de novo e escolha “Permitir”.');e.amigavel=true;throw e;}
+    diag(etapa,true);
+    etapa='Service worker (sw.js)';diag(etapa,null,'Verificando…');
+    return obterSW();
+  }).then(function(reg){
+    diag(etapa,true);
+    return fetch('sw.js',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+      if(!/addEventListener\(\s*['"]push['"]/.test(t))diag('Versão do sw.js','warn','O sw.js publicado no GitHub é antigo e não mostra as notificações. Envie o sw.js novo (v7).');
+      else diag('Versão do sw.js',true);
+    }).catch(function(){}).then(function(){return reg;});
+  }).then(function(reg){
+    etapa='Registro no Firebase (FCM)';diag(etapa,null,'Registrando o aparelho…');
+    if(!window.FB_VAPID||/COLE_AQUI/.test(window.FB_VAPID)){var e=new Error('Falta a chave VAPID (FB_VAPID) no config.js.');e.amigavel=true;throw e;}
+    return firebase.messaging.isSupported().then(function(ok){
+      if(!ok){var e=new Error('O Firebase diz que este navegador não suporta notificações. '+(ehIOS?'No iPhone, abra pelo ícone da Tela de Início.':'Use o Chrome.'));e.amigavel=true;throw e;}
+      var msg=firebase.messaging(),pedir=function(){return msg.getToken({vapidKey:window.FB_VAPID,serviceWorkerRegistration:reg});};
+      return comTempo(pedir(),20000,'tempo esgotado ao registrar no Firebase').catch(function(err){
+        /* inscrição antiga com outra chave: remove e tenta uma vez de novo */
+        return reg.pushManager.getSubscription().then(function(s){return s?s.unsubscribe():null;}).then(function(){return comTempo(pedir(),20000,'tempo esgotado ao registrar no Firebase');}).catch(function(){throw err;});
       });
     });
-  }).catch(errNuvem);
+  }).then(function(token){
+    if(!token){var e=new Error('O Firebase não devolveu o código do aparelho.');e.amigavel=true;throw e;}
+    diag(etapa,true);
+    etapa='Salvar aparelho na casa';diag(etapa,null,'Salvando…');
+    return casaRef.collection('tokens').doc(token).set({token:token,email:user.email.toLowerCase(),aparelho:navigator.userAgent.slice(0,120),criado:Date.now()}).then(function(){return token;});
+  }).then(function(token){
+    var antigo=localStorage.getItem('contasCasa.token');
+    if(antigo&&antigo!==token)casaRef.collection('tokens').doc(antigo).delete().catch(function(){});
+    localStorage.setItem('contasCasa.token',token);
+    diag(etapa,true,'Pronto! Use “Testar notificação” para conferir.');
+    ativando=false;toast('🔔 Lembretes ativados neste aparelho!');render();
+  }).catch(function(e){
+    console.error(etapa,e);ativando=false;
+    diag(etapa,false,e&&e.amigavel?e.message:msgErroPush(e));
+    toast('Não foi possível ativar — veja a verificação em Ajustes.');render();
+  });
+}
+function testarNotif(){
+  if(!('Notification' in window)||Notification.permission!=='granted'){toast('Permissão de notificação não está liberada.');return;}
+  (swReg?Promise.resolve(swReg):navigator.serviceWorker.ready).then(function(reg){
+    return reg.showNotification('✅ Teste do Contas de Casa',{body:'Se você está vendo isto, as notificações deste aparelho funcionam.',icon:'icon-192.png',tag:'teste-local'});
+  }).then(function(){toast('Notificação de teste enviada.');}).catch(function(e){toast('Falhou: '+(e&&e.message));});
 }
 function desativarLembretes(){
   var t=localStorage.getItem('contasCasa.token');
   var p=t&&casaRef?casaRef.collection('tokens').doc(t).delete():Promise.resolve();
-  p.then(function(){return firebase.messaging().deleteToken().catch(function(){});}).catch(function(){}).then(function(){localStorage.removeItem('contasCasa.token');toast('Lembretes desativados neste aparelho.');render();});
+  p.then(function(){return firebase.messaging().deleteToken().catch(function(){});}).catch(function(){}).then(function(){localStorage.removeItem('contasCasa.token');DIAG=[];toast('Lembretes desativados neste aparelho.');render();});
 }
 
 /* ---------- Eventos ---------- */
@@ -968,8 +1044,9 @@ document.addEventListener('click',function(e){
   else if(a==='remmembro'){var rm=el.dataset.email;if(confirm('Remover '+rm+' da casa?'))casaRef.update({emails:firebase.firestore.FieldValue.arrayRemove(rm)}).catch(errNuvem);}
   else if(a==='noton')ativarLembretes();
   else if(a==='notoff')desativarLembretes();
+  else if(a==='nottest')testarNotif();
 });
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').then(function(r){swReg=r;}).catch(function(e){console.warn('SW',e);});}
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').then(function(r){swReg=r;r.update().catch(function(){});}).catch(function(e){console.warn('SW',e);});}
 try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 render();badge();
 })();
